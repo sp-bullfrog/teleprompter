@@ -217,6 +217,8 @@
   .slider-row{display:flex; align-items:center; gap:11px; font-size:13px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b9c6be}
   .slider-row output{color:#fff; text-transform:none; letter-spacing:0; font-size:14px; min-width:3.2em; text-align:right}
   input[type="range"]{flex:1; accent-color:var(--amber); min-height:2rem}
+  .step-btn{flex:none; width:2.5rem; height:2.5rem; border-radius:50%; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.28); color:#fff; font-size:22px; font-weight:700; line-height:1; display:inline-flex; align-items:center; justify-content:center; padding:0}
+  .step-btn:active{background:rgba(255,255,255,.28)}
   .btn[hidden], .t-btn[hidden]{display:none !important}
   .mic-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:8px 12px}
   .mic-row.mic-off{border-color:rgba(217,58,43,.7); background:rgba(217,58,43,.16)}
@@ -371,10 +373,12 @@
       <button class="t-btn" id="btn-mic-on" type="button">Turn mic on</button>
     </div>
     <div class="sliders">
-      <label class="slider-row">Speed
-        <input type="range" id="speed-range" min="1" max="10" step="0.5" value="3.5">
-        <output id="speed-out">3.5</output>
-      </label>
+      <div class="slider-row">Speed
+        <button class="step-btn" id="btn-speed-down" type="button" aria-label="Slower">−</button>
+        <input type="range" id="speed-range" min="0.5" max="10" step="0.5" value="2.5" aria-label="Scroll speed">
+        <button class="step-btn" id="btn-speed-up" type="button" aria-label="Faster">+</button>
+        <output id="speed-out">2.5</output>
+      </div>
       <label class="slider-row">Text size
         <input type="range" id="size-range" min="24" max="64" step="2" value="36">
         <output id="size-out">36px</output>
@@ -467,12 +471,13 @@
 
   var customScripts = loadCustom();
   var settings = loadSettings();
-  if(typeof settings.speed !== "number") settings.speed = 3.5;
+  if(typeof settings.speed !== "number") settings.speed = 2.5;
   if(typeof settings.size !== "number") settings.size = 36;
   if(typeof settings.mirror !== "boolean") settings.mirror = true;
   // Mirrored preview is the default, like the iPhone front-camera preview:
-  // the preview <video> is flipped with CSS only, while the MediaRecorder
-  // records the raw camera stream, so saved videos stay un-mirrored.
+  // the preview <video> is flipped with CSS, and when Mirror is on the
+  // recording is flipped too (drawn through a mirrored canvas — see
+  // buildMirroredStream), so the saved video looks exactly like the preview.
   // Switch existing installs (which saved the old un-mirrored default) to
   // mirrored once; after that the Mirror toggle is remembered as set.
   if(!settings.mirrorDefaultV2){
@@ -480,6 +485,15 @@
     settings.mirrorDefaultV2 = true;
     saveSettings();
   }
+  // Default scroll speed is now 2.5 (was 3.5, which felt too fast). Set it
+  // once for existing installs too; after that the slider/steppers rule.
+  if(!settings.speedDefaultV2){
+    settings.speed = 2.5;
+    settings.speedDefaultV2 = true;
+    saveSettings();
+  }
+  if(settings.speed < 0.5) settings.speed = 0.5;
+  if(settings.speed > 10) settings.speed = 10;
 
   /* ---------------- Helpers ---------------- */
   function $(id){ return document.getElementById(id); }
@@ -1015,6 +1029,7 @@
   }
   function stopCamera(){
     stopMicMonitor();
+    stopMirrorCanvas();
     if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
     cameraOn = false;
     streamHasAudio = false;
@@ -1056,7 +1071,7 @@
     if(!playing) return;
     if(lastTs == null) lastTs = ts;
     var dt = Math.min(ts - lastTs, 80); lastTs = ts;
-    var pxPerSec = settings.speed * 22; // speed 1..10 -> 22..220 px/s
+    var pxPerSec = settings.speed * 22; // speed 0.5..10 -> 11..220 px/s
     scrollWin.scrollTop += pxPerSec * dt / 1000;
     if(scrollWin.scrollTop >= scrollWin.scrollHeight - scrollWin.clientHeight - 2){
       stopScroll();
@@ -1096,11 +1111,18 @@
   scrollWin.addEventListener("touchstart", function(){ if(playing) stopScroll(); }, {passive:true});
   scrollWin.addEventListener("wheel", function(){ if(playing) stopScroll(); }, {passive:true});
 
+  function setSpeed(v){
+    v = Math.round(v * 2) / 2;            // snap to 0.5 steps
+    v = Math.min(10, Math.max(0.5, v));   // slider range 0.5..10
+    settings.speed = v; saveSettings();
+    $("speed-range").value = v;
+    $("speed-out").textContent = v;
+  }
   $("speed-range").addEventListener("input", function(){
-    settings.speed = parseFloat(this.value); saveSettings();
-    $("speed-out").textContent = settings.speed;
-    document.getElementById("prompter").style.setProperty("--prompt-size", settings.size + "px");
+    setSpeed(parseFloat(this.value));
   });
+  $("btn-speed-down").addEventListener("click", function(){ setSpeed(settings.speed - 0.5); });
+  $("btn-speed-up").addEventListener("click", function(){ setSpeed(settings.speed + 0.5); });
   $("size-range").addEventListener("input", function(){
     settings.size = parseInt(this.value, 10); saveSettings();
     $("size-out").textContent = settings.size + "px";
@@ -1108,6 +1130,54 @@
   });
 
   /* Recording */
+  /* Mirrored recording: MediaRecorder can't flip a raw camera track, so
+     when Mirror is on the camera video is drawn each frame onto a canvas,
+     flipped horizontally, and the recorder takes the canvas stream's video
+     track plus the live microphone track(s). The saved video then matches
+     the mirrored preview exactly. When Mirror is off, the raw camera
+     stream is recorded as before. */
+  var mirrorCanvas = null, mirrorCtx = null, mirrorRaf = null, mirrorStream = null;
+  function buildMirroredStream(audioTracks){
+    var cam = $("cam");
+    if(!mirrorCanvasSupported()) return null;
+    var vw = cam.videoWidth || 1280, vh = cam.videoHeight || 720;
+    mirrorCanvas = document.createElement("canvas");
+    mirrorCanvas.width = vw; mirrorCanvas.height = vh;
+    mirrorCtx = mirrorCanvas.getContext("2d");
+    if(!mirrorCtx || typeof mirrorCanvas.captureStream !== "function"){
+      mirrorCanvas = null; mirrorCtx = null;
+      return null;
+    }
+    function draw(){
+      if(!mirrorCtx) return;
+      try{
+        mirrorCtx.save();
+        mirrorCtx.translate(vw, 0);
+        mirrorCtx.scale(-1, 1);
+        mirrorCtx.drawImage(cam, 0, 0, vw, vh);
+        mirrorCtx.restore();
+      }catch(e){}
+      mirrorRaf = requestAnimationFrame(draw);
+    }
+    draw();
+    try{ mirrorStream = mirrorCanvas.captureStream(30); }
+    catch(e){ stopMirrorCanvas(); return null; }
+    var vTracks = mirrorStream.getVideoTracks();
+    if(!vTracks.length){ stopMirrorCanvas(); return null; }
+    return new MediaStream(vTracks.concat(audioTracks));
+  }
+  function mirrorCanvasSupported(){
+    var c = document.createElement("canvas");
+    return typeof c.captureStream === "function";
+  }
+  function stopMirrorCanvas(){
+    if(mirrorRaf) cancelAnimationFrame(mirrorRaf);
+    mirrorRaf = null; mirrorCtx = null; mirrorCanvas = null;
+    if(mirrorStream){
+      mirrorStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+      mirrorStream = null;
+    }
+  }
   function fmtTime(ms){
     var s = Math.floor(ms/1000);
     return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
@@ -1153,7 +1223,10 @@
           return;
         }
         audioTracks.forEach(function(t){ t.enabled = true; });
-        var recStream = new MediaStream(stream.getVideoTracks().concat(audioTracks));
+        stopMirrorCanvas();
+        var recStream = null;
+        if(settings.mirror) recStream = buildMirroredStream(audioTracks);
+        if(!recStream) recStream = new MediaStream(stream.getVideoTracks().concat(audioTracks));
         // Prefer recorder formats that name an audio codec (AAC/Opus). A
         // bare container type can be accepted with a video-only profile in
         // some browsers, which is another way a take ends up silent.
@@ -1192,6 +1265,7 @@
   }
   function stopRecording(silent){
     if(recorder && recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){} }
+    stopMirrorCanvas();
     recording = false;
     clearInterval(recTimerId);
     $("rec-dot").classList.remove("live");
@@ -1201,6 +1275,7 @@
     if(silent) $("rec-time").textContent = "0:00";
   }
   function showReview(){
+    stopMirrorCanvas();
     if(!chunks.length) return;
     var type = (recorder && recorder.mimeType) || "video/webm";
     var blob = new Blob(chunks, { type: type });
