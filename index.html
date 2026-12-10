@@ -316,7 +316,7 @@
 <!-- ============ PROMPTER ============ -->
 <div class="prompter" id="prompter" role="dialog" aria-modal="true" aria-label="Teleprompter">
   <div class="prompter-stage">
-    <video class="cam" id="cam" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video>
+    <video class="cam mirrored" id="cam" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video>
     <div class="cam-off-msg" id="cam-off" hidden>
       <div>
         <strong id="cam-off-title">Prompter-only mode</strong>
@@ -362,7 +362,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
         Camera
       </button>
-      <button class="t-btn" id="btn-mirror" type="button" aria-pressed="false">Mirror</button>
+      <button class="t-btn" id="btn-mirror" type="button" aria-pressed="true">Mirror</button>
     </div>
     <div class="mic-row mic-off" id="mic-row">
       <span class="mic-dot" id="mic-dot"></span>
@@ -469,7 +469,17 @@
   var settings = loadSettings();
   if(typeof settings.speed !== "number") settings.speed = 3.5;
   if(typeof settings.size !== "number") settings.size = 36;
-  if(typeof settings.mirror !== "boolean") settings.mirror = false;
+  if(typeof settings.mirror !== "boolean") settings.mirror = true;
+  // Mirrored preview is the default, like the iPhone front-camera preview:
+  // the preview <video> is flipped with CSS only, while the MediaRecorder
+  // records the raw camera stream, so saved videos stay un-mirrored.
+  // Switch existing installs (which saved the old un-mirrored default) to
+  // mirrored once; after that the Mirror toggle is remembered as set.
+  if(!settings.mirrorDefaultV2){
+    settings.mirror = true;
+    settings.mirrorDefaultV2 = true;
+    saveSettings();
+  }
 
   /* ---------------- Helpers ---------------- */
   function $(id){ return document.getElementById(id); }
