@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Teleprompter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
+  *{box-sizing:border-box}
+  :root{
+    --bg:#eef1ee;
+    --bg-2:#e3e9e3;
+    --surface:#ffffff;
+    --surface-2:#f7f8f7;
+    --ink:#14211c;
+    --ink-2:#4a5a53;
+    --ink-3:#7d8b84;
+    --line:#d8ded9;
+    --green:#173f33;
+    --green-2:#245c48;
+    --sage:#dce8df;
+    --amber:#e9a426;
+    --amber-ink:#3a2703;
+    --red:#d93a2b;
+    --radius:18px;
+    --bottom-padding:0px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1512;
+      --bg-2:#0b100d;
+      --surface:#1a2420;
+      --surface-2:#202c27;
+      --ink:#eef4f0;
+      --ink-2:#b7c6bd;
+      --ink-3:#879a8f;
+      --line:#2c3a34;
+      --green:#7fc7a6;
+      --green-2:#2a5d47;
+      --sage:#24382f;
+    }
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Atkinson Hyperlegible", system-ui, -apple-system, Segoe UI, sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:"Sora", system-ui, sans-serif; letter-spacing:-.02em}
+  a{color:var(--green-2)}
+  button{font:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+  .wrap{max-width:920px; margin:0 auto; padding:20px 18px 48px}
+  @media(min-width:720px){.wrap{padding:32px 28px 64px}}
+
+  /* ---------- Library header ---------- */
+  .lib-head{display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between; margin-bottom:6px}
+  .lib-head h1{font-size:clamp(30px,6vw,44px); line-height:.95; margin:0; font-weight:800}
+  .lib-head h1 span{display:block; color:var(--green-2); font-size:.52em; font-weight:700; letter-spacing:.14em; text-transform:uppercase; margin-bottom:8px}
+  @media(prefers-color-scheme:dark){.lib-head h1 span{color:var(--green)}}
+  .lib-sub{color:var(--ink-2); font-size:17px; line-height:1.5; max-width:56ch; margin:10px 0 0}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:1px solid transparent; border-radius:999px; padding:10px 18px;
+    font-weight:700; font-size:15px; line-height:1; text-decoration:none; white-space:nowrap;
+    transition:transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--green); color:#fff; border-color:var(--green)}
+  @media(prefers-color-scheme:dark){.btn-primary{background:#e9a426; color:#1c1502; border-color:#e9a426}}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:var(--surface); color:var(--ink); border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--ink-3)}
+  .btn-danger{background:#fff1f0; color:#a4261c; border-color:#f0c8c3}
+  @media(prefers-color-scheme:dark){.btn-danger{background:#3a1f1c; color:#ffb4ab; border-color:#5a322c}}
+  .btn-sm{padding:8px 14px; font-size:14px; min-height:2.5rem}
+  .btn svg{width:18px;height:18px;flex:none}
+
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:22px 0 14px}
+  .search{flex:1 1 220px; display:flex; align-items:center; gap:9px; background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:0 16px}
+  .search svg{width:18px;height:18px;color:var(--ink-3);flex:none}
+  .search input{flex:1; border:0; outline:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; min-height:2.75rem}
+  .count-pill{font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); padding:9px 12px; border-radius:999px}
+
+  /* ---------- Script list ---------- */
+  .script-list{display:grid; gap:14px}
+  .script-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; display:grid; gap:12px;
+  }
+  @media(min-width:640px){.script-card{padding:22px}}
+  .card-top{display:flex; gap:12px; align-items:flex-start; justify-content:space-between}
+  .card-title{font-family:"Sora",sans-serif; font-size:20px; font-weight:700; line-height:1.2; margin:0}
+  .badge{flex:none; font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; padding:6px 9px; border-radius:999px; line-height:1}
+  .badge-pre{background:var(--sage); color:var(--green)}
+  @media(prefers-color-scheme:dark){.badge-pre{color:#bfe3cf}}
+  .badge-mine{background:#fdeec9; color:#7a5200}
+  @media(prefers-color-scheme:dark){.badge-mine{background:#3d2f0e; color:#ffd97a}}
+  .meta{display:flex; flex-wrap:wrap; gap:8px 16px; color:var(--ink-2); font-size:14px}
+  .meta strong{color:var(--ink)}
+  .preview{color:var(--ink-2); line-height:1.6; font-size:15.5px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .card-actions{display:flex; flex-wrap:wrap; gap:9px; align-items:center; border-top:1px solid var(--line); padding-top:14px}
+  .card-actions .spacer{flex:1}
+  .icon-btn{display:inline-flex; align-items:center; gap:7px; background:transparent; border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:8px 13px; font-weight:700; font-size:14px}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn.danger{color:#b3261e; border-color:#ecc5c1}
+  .empty{
+    border:1.5px dashed var(--line); border-radius:var(--radius); padding:28px 20px; text-align:center; color:var(--ink-2); background:var(--surface-2)
+  }
+  .empty strong{color:var(--ink); display:block; font-family:"Sora",sans-serif; font-size:17px; margin-bottom:6px}
+
+  /* ---------- How it works ---------- */
+  .how{margin-top:28px; background:var(--green); color:#eaf4ee; border-radius:22px; padding:22px}
+  @media(prefers-color-scheme:dark){.how{background:#182a23; color:#e6f0ea}}
+  .how h2{margin:0 0 6px; font-size:20px}
+  .how p{margin:0; color:#c4d8cc; line-height:1.55}
+  @media(prefers-color-scheme:dark){.how p{color:#a9bfb2}}
+  .how ol{margin:16px 0 0; padding:0; list-style:none; display:grid; gap:12px}
+  @media(min-width:680px){.how ol{grid-template-columns:1fr 1fr 1fr}}
+  .how li{display:flex; gap:11px; line-height:1.45; font-size:15px}
+  .how .n{flex:none; width:28px;height:28px;border-radius:50%; background:var(--amber); color:var(--amber-ink); font-family:"Sora",sans-serif; font-weight:800; display:grid; place-items:center; font-size:14px; margin-top:1px}
+  .tips{margin-top:14px; display:flex; flex-wrap:wrap; gap:8px}
+  .tips span{font-size:13px; font-weight:700; border:1px solid rgba(255,255,255,.28); padding:7px 10px; border-radius:999px}
+
+  /* ---------- Editor ---------- */
+  .view[hidden]{display:none !important}
+  .edit-head{display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap}
+  .edit-head h2{font-size:26px; margin:0; flex:1}
+  .field{margin-bottom:16px}
+  .field label{display:block; font-family:"Sora",sans-serif; font-weight:700; font-size:14px; margin-bottom:8px}
+  .field label small{display:block; font-family:"Atkinson Hyperlegible",sans-serif; font-weight:400; color:var(--ink-2); margin-top:3px; font-size:14px}
+  .field input[type="text"], .field textarea{
+    width:100%; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    color:var(--ink); font:inherit; padding:13px 15px; outline:none;
+  }
+  .field input[type="text"]{font-size:17px; font-weight:700}
+  .field textarea{font-size:17px; line-height:1.65; min-height:340px; resize:vertical}
+  .field input:focus, .field textarea:focus{border-color:var(--green-2); box-shadow:0 0 0 3px color-mix(in srgb, var(--green-2) 22%, transparent)}
+  .edit-stats{display:flex; flex-wrap:wrap; gap:8px 18px; color:var(--ink-2); font-size:14px; margin:-4px 0 16px}
+  .edit-actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; bottom:12px; background:var(--bg); padding:10px 0 calc(4px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .form-error{display:none; background:#fff1f0; border:1px solid #f0c8c3; color:#8f1d14; border-radius:12px; padding:11px 14px; font-size:15px; margin-bottom:14px}
+  .form-error.show{display:block}
+  @media(prefers-color-scheme:dark){.form-error{background:#3a1f1c; border-color:#5a322c; color:#ffb4ab}}
+
+  /* ---------- Toast / modal ---------- */
+  .toast{
+    position:fixed; left:50%; transform:translate(-50%,16px); bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:#14211c; color:#fff; padding:12px 18px; border-radius:999px; font-weight:700; font-size:15px;
+    opacity:0; pointer-events:none; transition:.25s ease; z-index:90; box-shadow:0 10px 30px rgba(0,0,0,.28); max-width:calc(100vw - 32px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .modal-backdrop{position:fixed; inset:0; background:rgba(8,12,10,.62); display:none; place-items:center; padding:18px; z-index:80}
+  .modal-backdrop.open{display:grid}
+  .modal{background:var(--surface); color:var(--ink); border-radius:20px; padding:22px; max-width:440px; width:100%}
+  .modal h3{margin:0 0 8px; font-size:20px}
+  .modal p{margin:0 0 18px; color:var(--ink-2); line-height:1.55}
+  .modal-actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+
+  /* ---------- Prompter ---------- */
+  .prompter{position:fixed; inset:0; z-index:60; background:#000; color:#fff; display:none; flex-direction:column}
+  .prompter.open{display:flex}
+  .prompter-stage{position:relative; flex:1; overflow:hidden; background:#000}
+  .prompter video.cam{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#111}
+  .prompter video.cam.mirrored{transform:scaleX(-1)}
+  .cam-off-msg{position:absolute; top:calc(64px + env(safe-area-inset-top,0px)); left:14px; right:14px; z-index:4; text-align:left; padding:13px 15px; color:#d5dfd8; background:rgba(16,26,21,.92); border:1px solid rgba(255,255,255,.2); border-radius:14px; backdrop-filter:blur(6px)}
+  .cam-off-msg strong{display:block; color:#fff; font-family:"Sora",sans-serif; font-size:15px; margin-bottom:4px}
+  .cam-off-msg p{line-height:1.5; margin:0; font-size:14px}
+  .cam-off-msg .btn{margin-top:11px}
+  .scrim{position:absolute; inset:0; background:linear-gradient(to bottom, rgba(0,0,0,.58), rgba(0,0,0,.18) 22%, rgba(0,0,0,.18) 72%, rgba(0,0,0,.72)); pointer-events:none}
+  .scroll-window{position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; scroll-behavior:auto; padding:0 20px}
+  .scroll-window::-webkit-scrollbar{display:none}
+  .scroll-inner{max-width:760px; margin:0 auto; padding:46vh 0 58vh; text-align:center}
+  .scroll-inner p{
+    font-size:var(--prompt-size,36px); line-height:1.42; font-weight:700; letter-spacing:-.01em;
+    margin:0; white-space:pre-wrap; text-shadow:0 2px 18px rgba(0,0,0,.75), 0 1px 3px rgba(0,0,0,.9);
+  }
+  .guide{position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); height:calc(var(--prompt-size,36px)*1.55); pointer-events:none; display:flex; align-items:center; justify-content:space-between; padding:0 8px}
+  .guide::before{content:""; position:absolute; inset:0; border-top:1.5px solid rgba(233,164,38,.0); border-bottom:1.5px solid rgba(233,164,38,.0)}
+  .guide .arrow{color:var(--amber); font-size:20px; line-height:1; filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
+  .guide .band{position:absolute; inset:0; background:rgba(233,164,38,.07); border-top:1px solid rgba(233,164,38,.35); border-bottom:1px solid rgba(233,164,38,.35)}
+  .p-top{position:absolute; top:0; left:0; right:0; display:flex; align-items:center; gap:10px; padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px; z-index:5}
+  .p-top .p-title{flex:1; min-width:0; font-family:"Sora",sans-serif; font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  .chip{display:inline-flex; align-items:center; gap:7px; background:rgba(10,14,12,.72); border:1px solid rgba(255,255,255,.22); color:#fff; border-radius:999px; padding:8px 12px; font-weight:700; font-size:14px; backdrop-filter:blur(6px)}
+  .chip button{all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px; min-height:1.8rem}
+  .rec-dot{width:10px;height:10px;border-radius:50%;background:#5c6660}
+  .rec-dot.live{background:var(--red); animation:pulse 1.1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){.rec-dot.live{animation:none}}
+  .countdown{position:absolute; inset:0; display:none; place-items:center; z-index:6; background:rgba(0,0,0,.35)}
+  .countdown.show{display:grid}
+  .countdown span{font-family:"Sora",sans-serif; font-size:min(38vw,170px); font-weight:800; color:#fff; text-shadow:0 6px 40px rgba(0,0,0,.6)}
+  .p-controls{
+    background:rgba(8,11,10,.92); border-top:1px solid rgba(255,255,255,.14);
+    padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:grid; gap:11px; z-index:5;
+  }
+  .transport{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap}
+  .t-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff;
+    border-radius:999px; padding:10px 16px; font-weight:700; font-size:15px; min-width:3rem;
+  }
+  .t-btn svg{width:19px;height:19px}
+  .t-btn.primary{background:var(--amber); border-color:var(--amber); color:#1c1502; padding:12px 22px}
+  .t-btn.record{background:var(--red); border-color:var(--red); color:#fff; padding:12px 20px}
+  .t-btn.record.recording{background:#fff; color:var(--red); border-color:#fff}
+  .t-btn[aria-pressed="true"]{background:#fff; color:#111; border-color:#fff}
+  .sliders{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px}
+  @media(max-width:560px){.sliders{grid-template-columns:1fr}}
+  .slider-row{display:flex; align-items:center; gap:11px; font-size:13px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b9c6be}
+  .slider-row output{color:#fff; text-transform:none; letter-spacing:0; font-size:14px; min-width:3.2em; text-align:right}
+  input[type="range"]{flex:1; accent-color:var(--amber); min-height:2rem}
+  .btn[hidden], .t-btn[hidden]{display:none !important}
+  .mic-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:8px 12px}
+  .mic-row.mic-off{border-color:rgba(217,58,43,.7); background:rgba(217,58,43,.16)}
+  .mic-dot{width:10px;height:10px;border-radius:50%;background:#d93a2b;flex:none}
+  .mic-dot.on{background:#35c759}
+  .mic-label{font-size:13.5px; font-weight:700; color:#e7efe9; flex:1 1 170px; line-height:1.35}
+  .mic-bar{display:block; flex:1 1 90px; height:8px; border-radius:99px; background:rgba(255,255,255,.16); overflow:hidden; min-width:70px}
+  .mic-bar-fill{display:block; height:100%; width:0%; background:var(--amber); border-radius:99px; transition:width .1s linear}
+  .mic-warn{position:absolute; top:calc(64px + env(safe-area-inset-top,0px)); left:14px; right:14px; z-index:4; padding:13px 15px; color:#ffe9e6; background:rgba(62,19,13,.95); border:1px solid rgba(255,255,255,.25); border-radius:14px}
+  .mic-warn strong{display:block; color:#fff; font-family:"Sora",sans-serif; font-size:15px; margin-bottom:4px}
+  .mic-warn p{line-height:1.5; margin:0; font-size:14px}
+  .rev-audio-note{background:#fff4e0; border:1px solid #ecc987; color:#6b4e00; border-radius:12px; padding:11px 14px; font-size:14.5px; line-height:1.5; margin:0 0 14px}
+  @media(prefers-color-scheme:dark){.rev-audio-note{background:#3a2c07; border-color:#6b5510; color:#ffd97a}}
+  .review-video{width:100%; border-radius:14px; background:#000; max-height:52vh}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+
+  <!-- ============ LIBRARY ============ -->
+  <section id="view-library" class="view" aria-label="Script library">
+    <div class="lib-head">
+      <div>
+        <h1><span>Teleprompter</span>Your scripts,<br>ready to film.</h1>
+        <p class="lib-sub">Pick a script and it scrolls on screen while your camera records — so you can read your lines and keep looking straight at the lens. No memorising, fewer retakes.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-add-top" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add script
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input type="search" id="search-input" placeholder="Search scripts…" aria-label="Search scripts">
+      </label>
+      <span class="count-pill" id="script-count"></span>
+    </div>
+
+    <div class="script-list" id="script-list"></div>
+    <div class="empty" id="empty-state" hidden>
+      <strong>No script matches that search</strong>
+      Try a different word — or add a new script with the button above.
+    </div>
+
+    <div class="how">
+      <h2>How filming works</h2>
+      <p>Prop the phone at eye level, open a script, and press play. The words scroll at your reading pace, right under the camera.</p>
+      <ol>
+        <li><span class="n">1</span><span><strong>Open a script</strong> and tap <em>Start prompting</em>. Allow camera access if you want to record here.</span></li>
+        <li><span class="n">2</span><span><strong>Press play</strong> — after a 3-2-1 countdown the script scrolls. Keep your eyes on the amber guide line.</span></li>
+        <li><span class="n">3</span><span><strong>Press the red Record button</strong> to film. Stop, review the take, and download it ready to post.</span></li>
+      </ol>
+      <div class="tips">
+        <span>Text sits near the lens — your eyes barely move</span>
+        <span>Before recording, check the mic bar moves when you speak — a flat bar means a silent video</span>
+        <span>Too fast or slow? Adjust speed while it scrolls</span>
+        <span>No camera here? Use Prompter-only mode and film on another phone</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDITOR ============ -->
+  <section id="view-edit" class="view" aria-label="Add or edit a script" hidden>
+    <div class="edit-head">
+      <button class="btn btn-ghost btn-sm" id="btn-back" type="button">← All scripts</button>
+      <h2 id="edit-heading">Add a script</h2>
+    </div>
+    <div class="form-error" id="form-error" role="alert"></div>
+    <form id="edit-form" novalidate>
+      <div class="field">
+        <label for="f-title">Title</label>
+        <input type="text" id="f-title" placeholder="e.g. Sujok Basics Part 3" autocomplete="off" maxlength="90">
+      </div>
+      <div class="field">
+        <label for="f-body">Script <small>Write it the way you speak it — short lines, one thought at a time. Paste text from anywhere.</small></label>
+        <textarea id="f-body" placeholder="Paste or type your script here…"></textarea>
+      </div>
+      <div class="edit-stats">
+        <span><strong id="stat-words">0</strong> words</span>
+        <span>About <strong id="stat-time">0:00</strong> to read aloud</span>
+        <span id="stat-save-note">Saved scripts stay in this app for next time.</span>
+      </div>
+      <div class="edit-actions">
+        <button class="btn btn-primary" type="submit" id="btn-save">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Save script
+        </button>
+        <button class="btn btn-ghost" type="button" id="btn-cancel">Cancel</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<!-- ============ PROMPTER ============ -->
+<div class="prompter" id="prompter" role="dialog" aria-modal="true" aria-label="Teleprompter">
+  <div class="prompter-stage">
+    <video class="cam" id="cam" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video>
+    <div class="cam-off-msg" id="cam-off" hidden>
+      <div>
+        <strong id="cam-off-title">Prompter-only mode</strong>
+        <p id="cam-off-text">The camera is off. Read the scrolling script here and film on your phone's camera app, or turn the camera on below to record in this app.</p>
+        <button class="btn btn-primary btn-sm" id="btn-cam-retry" type="button" hidden>Turn camera on</button>
+      </div>
+    </div>
+    <div class="mic-warn" id="mic-warn" hidden>
+      <strong id="mic-warn-title">Microphone is off</strong>
+      <p id="mic-warn-text"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
+        <button class="btn btn-primary btn-sm" id="btn-mic-retry" type="button">Turn microphone on</button>
+        <button class="btn btn-ghost btn-sm" id="btn-mic-dismiss" type="button">Dismiss</button>
+      </div>
+    </div>
+    <div class="scrim"></div>
+    <div class="scroll-window" id="scroll-window">
+      <div class="scroll-inner"><p id="prompt-text"></p></div>
+    </div>
+    <div class="guide" aria-hidden="true"><span class="band"></span><span class="arrow">▶</span><span class="arrow">◀</span></div>
+    <div class="p-top">
+      <span class="chip"><button type="button" id="btn-close-prompt" aria-label="Close prompter">✕&nbsp; Close</button></span>
+      <span class="p-title" id="p-title"></span>
+      <span class="chip"><span class="rec-dot" id="rec-dot"></span><span id="rec-label">Not recording</span>&nbsp;·&nbsp;<span id="rec-time">0:00</span></span>
+    </div>
+    <div class="countdown" id="countdown"><span id="countdown-num">3</span></div>
+  </div>
+  <div class="p-controls">
+    <div class="transport">
+      <button class="t-btn" id="btn-restart" type="button" aria-label="Back to start">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        Start
+      </button>
+      <button class="t-btn primary" id="btn-play" type="button">
+        <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <span id="play-label">Play</span>
+      </button>
+      <button class="t-btn record" id="btn-record" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+        <span id="record-label">Record</span>
+      </button>
+      <button class="t-btn" id="btn-camera" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        Camera
+      </button>
+      <button class="t-btn" id="btn-mirror" type="button" aria-pressed="false">Mirror</button>
+    </div>
+    <div class="mic-row mic-off" id="mic-row">
+      <span class="mic-dot" id="mic-dot"></span>
+      <span class="mic-label" id="mic-label">Microphone off — videos will have no sound</span>
+      <span class="mic-bar" aria-hidden="true"><span class="mic-bar-fill" id="mic-bar-fill"></span></span>
+      <button class="t-btn" id="btn-mic-on" type="button">Turn mic on</button>
+    </div>
+    <div class="sliders">
+      <label class="slider-row">Speed
+        <input type="range" id="speed-range" min="1" max="10" step="0.5" value="3.5">
+        <output id="speed-out">3.5</output>
+      </label>
+      <label class="slider-row">Text size
+        <input type="range" id="size-range" min="24" max="64" step="2" value="36">
+        <output id="size-out">36px</output>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal-backdrop" id="delete-modal">
+  <div class="modal" role="alertdialog" aria-labelledby="del-title" aria-describedby="del-body">
+    <h3 id="del-title">Delete this script?</h3>
+    <p id="del-body"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-del-cancel" type="button">Keep it</button>
+      <button class="btn btn-danger" id="btn-del-confirm" type="button">Delete script</button>
+    </div>
+  </div>
+</div>
+
+<!-- Recording review -->
+<div class="modal-backdrop" id="review-modal">
+  <div class="modal" role="dialog" aria-labelledby="rev-title">
+    <h3 id="rev-title">Your take</h3>
+    <p>Watch it back. Happy with it? Download the video, then post it as your Reel. Recording again will replace this take.</p>
+    <p class="rev-audio-note" id="rev-audio-note" hidden></p>
+    <video class="review-video" id="review-video" controls playsinline></video>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-ghost" id="btn-rev-close" type="button">Back to prompter</button>
+      <a class="btn btn-primary" id="btn-download" href="#" download="teleprompter-take.webm">Download video</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Preloaded scripts ---------------- */
+  var PRELOADED = [
+    {
+      id: "pre-sujok-part-2",
+      title: "Sujok Basics Part 2",
+      locked: true,
+      body:
+"Acne? Use black colour on this one spot.\n\n" +
+"Sat Sri Akal, I'm S.P. Singh. Yesterday I showed you — your hand is a map of your whole body. Today, one spot on that map.\n\n" +
+"Struggling with acne? Try this. Look at the marked spot on my middle finger. Use black colour on that spot. That's it.\n\n" +
+"Save this, share it with someone who needs it. And follow for one healing tip every week."
+    },
+    {
+      id: "pre-car-reel",
+      title: "Casual Car Reel",
+      locked: true,
+      body:
+"Even if you're not sure about me — try the tip.\n\n" +
+"Sat Sri Akal, I'm S.P. Singh. Maybe you don't know me yet. Maybe this Reel isn't your style. That's fine.\n\n" +
+"But the therapy — try it. Try one tip, just once, and see how it feels. I think you'll love the results.\n\n" +
+"This is my way of giving back. I'm not here to bore you — I promise, you'll enjoy this journey with me. One tip every week. Stay with me."
+    }
+  ];
+
+  /* ---------------- Storage (user's own scripts) ---------------- */
+  var STORE_KEY = "teleprompter.customScripts.v1";
+  var SETTINGS_KEY = "teleprompter.settings.v1";
+
+  function loadCustom(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(!raw) return [];
+      var parsed = JSON.parse(raw);
+      if(!Array.isArray(parsed)) return [];
+      return parsed.filter(function(s){ return s && typeof s.title === "string" && typeof s.body === "string"; });
+    }catch(e){ return []; }
+  }
+  function saveCustom(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(customScripts)); }catch(e){}
+  }
+  function loadSettings(){
+    try{
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }catch(e){ return {}; }
+  }
+  function saveSettings(){
+    try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){}
+  }
+
+  var customScripts = loadCustom();
+  var settings = loadSettings();
+  if(typeof settings.speed !== "number") settings.speed = 3.5;
+  if(typeof settings.size !== "number") settings.size = 36;
+  if(typeof settings.mirror !== "boolean") settings.mirror = false;
+
+  /* ---------------- Helpers ---------------- */
+  function $(id){ return document.getElementById(id); }
+  function allScripts(){ return PRELOADED.concat(customScripts); }
+  function findScript(id){
+    var all = allScripts();
+    for(var i=0;i<all.length;i++) if(all[i].id === id) return all[i];
+    return null;
+  }
+  function wordCount(text){ var m = (text||"").trim().match(/\S+/g); return m ? m.length : 0; }
+  function readTime(text){
+    var secs = Math.round(wordCount(text) / 130 * 60);
+    return Math.floor(secs/60) + ":" + String(secs%60).padStart(2,"0");
+  }
+  function snippet(text){
+    return (text||"").replace(/\s+/g," ").trim().slice(0,220);
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------------- Library rendering ---------------- */
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="17" height="17"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+  var ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>';
+
+  function renderLibrary(){
+    var q = $("search-input").value.trim().toLowerCase();
+    var list = allScripts().filter(function(s){
+      return !q || s.title.toLowerCase().indexOf(q) !== -1 || s.body.toLowerCase().indexOf(q) !== -1;
+    });
+    $("script-count").textContent = allScripts().length + (allScripts().length === 1 ? " script" : " scripts");
+    $("empty-state").hidden = list.length > 0;
+    $("script-list").innerHTML = list.map(function(s){
+      var actions = "";
+      if(s.locked){
+        actions =
+          '<button class="icon-btn" data-action="duplicate" data-id="'+s.id+'">'+ICON_COPY+'Make my copy</button>';
+      }else{
+        actions =
+          '<span class="spacer"></span>' +
+          '<button class="icon-btn" data-action="edit" data-id="'+s.id+'">'+ICON_EDIT+'Edit</button>' +
+          '<button class="icon-btn danger" data-action="delete" data-id="'+s.id+'">'+ICON_TRASH+'Delete</button>';
+      }
+      return '<article class="script-card">' +
+        '<div class="card-top"><h3 class="card-title">'+esc(s.title)+'</h3>' +
+        (s.locked ? '<span class="badge badge-pre">Ready-made</span>' : '<span class="badge badge-mine">Yours</span>') + '</div>' +
+        '<div class="meta"><span><strong>'+wordCount(s.body)+'</strong> words</span><span>About <strong>'+readTime(s.body)+'</strong> to read</span></div>' +
+        '<p class="preview">'+esc(snippet(s.body))+'…</p>' +
+        '<div class="card-actions">' +
+          '<button class="btn btn-primary btn-sm" data-action="prompt" data-id="'+s.id+'">'+ICON_PLAY+'Start prompting</button>' +
+          actions +
+        '</div></article>';
+    }).join("");
+  }
+
+  $("script-list").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-action]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    var action = btn.getAttribute("data-action");
+    if(action === "prompt") openPrompter(id);
+    else if(action === "edit") openEditor(id);
+    else if(action === "duplicate") duplicateScript(id);
+    else if(action === "delete") askDelete(id);
+  });
+  $("search-input").addEventListener("input", renderLibrary);
+
+  function duplicateScript(id){
+    var s = findScript(id); if(!s) return;
+    var copy = {
+      id: "mine-" + Date.now().toString(36),
+      title: s.title + " (my copy)",
+      body: s.body,
+      locked: false
+    };
+    customScripts.unshift(copy);
+    saveCustom(); renderLibrary();
+    toast("Copy saved — it's yours to edit now");
+    openEditor(copy.id);
+  }
+
+  /* ---------------- Editor ---------------- */
+  var editingId = null; // null = new script
+
+  function showView(name){
+    $("view-library").hidden = name !== "library";
+    $("view-edit").hidden = name !== "edit";
+    window.scrollTo({top:0});
+  }
+  function openEditor(id){
+    var s = id ? findScript(id) : null;
+    editingId = s ? s.id : null;
+    $("edit-heading").textContent = s ? "Edit script" : "Add a script";
+    $("f-title").value = s ? s.title : "";
+    $("f-body").value = s ? s.body : "";
+    $("form-error").classList.remove("show");
+    updateEditStats();
+    showView("edit");
+    $("f-title").focus();
+  }
+  function updateEditStats(){
+    var body = $("f-body").value;
+    $("stat-words").textContent = wordCount(body);
+    $("stat-time").textContent = readTime(body);
+  }
+  $("f-body").addEventListener("input", updateEditStats);
+  $("btn-add-top").addEventListener("click", function(){ openEditor(null); });
+  $("btn-back").addEventListener("click", function(){ showView("library"); });
+  $("btn-cancel").addEventListener("click", function(){ showView("library"); });
+
+  $("edit-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var title = $("f-title").value.trim();
+    var body = $("f-body").value.trim();
+    var err = $("form-error");
+    if(!title || !body){
+      err.textContent = !title && !body
+        ? "Give your script a title and paste or type the script text."
+        : (!title ? "Give your script a title so you can find it later." : "The script is empty — paste or type the words you want to read.");
+      err.classList.add("show");
+      err.scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    err.classList.remove("show");
+    if(editingId){
+      for(var i=0;i<customScripts.length;i++){
+        if(customScripts[i].id === editingId){
+          customScripts[i].title = title;
+          customScripts[i].body = body;
+        }
+      }
+      toast("Script updated");
+    }else{
+      customScripts.unshift({ id:"mine-" + Date.now().toString(36), title:title, body:body, locked:false });
+      toast("Script saved — it'll be here next time");
+    }
+    saveCustom(); renderLibrary(); showView("library");
+  });
+
+  /* ---------------- Delete ---------------- */
+  var pendingDeleteId = null;
+  function askDelete(id){
+    var s = findScript(id); if(!s) return;
+    pendingDeleteId = id;
+    $("del-body").textContent = "\u201C" + s.title + "\u201D will be removed from this app. This can't be undone.";
+    $("delete-modal").classList.add("open");
+  }
+  $("btn-del-cancel").addEventListener("click", function(){ $("delete-modal").classList.remove("open"); pendingDeleteId = null; });
+  $("btn-del-confirm").addEventListener("click", function(){
+    customScripts = customScripts.filter(function(s){ return s.id !== pendingDeleteId; });
+    saveCustom(); renderLibrary();
+    $("delete-modal").classList.remove("open"); pendingDeleteId = null;
+    toast("Script deleted");
+  });
+  $("delete-modal").addEventListener("click", function(e){ if(e.target === this){ this.classList.remove("open"); pendingDeleteId = null; } });
+
+  /* ---------------- Prompter ---------------- */
+  var scrollWin = $("scroll-window");
+  var playing = false, rafId = null, lastTs = null;
+  var stream = null, cameraOn = false;
+  var recorder = null, chunks = [], recording = false, recStart = 0, recTimerId = null, lastBlobUrl = null;
+  var currentScriptId = null;
+
+  function applyPromptSettings(){
+    document.documentElement.style.setProperty("--prompt-size", settings.size + "px");
+    $("prompter").style.setProperty("--prompt-size", settings.size + "px");
+    $("speed-range").value = settings.speed;
+    $("speed-out").textContent = settings.speed;
+    $("size-range").value = settings.size;
+    $("size-out").textContent = settings.size + "px";
+    $("cam").classList.toggle("mirrored", settings.mirror);
+    $("btn-mirror").setAttribute("aria-pressed", settings.mirror ? "true" : "false");
+  }
+
+  function openPrompter(id){
+    var s = findScript(id); if(!s) return;
+    currentScriptId = id;
+    $("p-title").textContent = s.title;
+    $("prompt-text").textContent = s.body;
+    applyPromptSettings();
+    $("prompter").classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    window.scrollTo(0, 0);
+    stopScroll();
+    scrollWin.scrollTop = 0;
+    if(cameraOn) setCamOffVisible(false);
+    else startCamera();
+  }
+  function closePrompter(){
+    stopScroll();
+    if(recording) stopRecording(true);
+    stopCamera();
+    $("prompter").classList.remove("open");
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+  }
+  $("btn-close-prompt").addEventListener("click", closePrompter);
+
+  function setCamOffVisible(v){ $("cam-off").hidden = !v; }
+
+  /* Camera — iOS Safari and in-app webviews (e.g. inside the Muse app) are
+     picky in ways the old single request hid:
+       - one combined camera+microphone request fails outright when the mic
+         leg is refused or not offered, taking the camera down with it — so
+         fall back to camera-only, then to the loosest video constraints;
+       - when the browser blocks the camera entirely, say exactly why and
+         what to do (allow it in Settings, or open the page in Safari)
+         instead of silently dropping into prompter-only mode. */
+  var cameraPromise = null;
+  var streamHasAudio = false;
+
+  /* Microphone monitoring. The silent-video bug: a combined camera+mic
+     request that loses its mic leg used to fall back to a camera-only
+     stream, so recordings had no audio track at all and the only warning
+     was a toast that vanished in seconds. Now the mic is fetched as its
+     own stream when needed, its state is shown permanently in the
+     controls with a live level bar, and Record refuses to start a take
+     that would be silent. */
+  var audioCtx = null, analyser = null, micSource = null, micTimer = null;
+  var micPeak = 0, micMonitored = false;
+
+  function liveAudioTracks(){
+    if(!stream) return [];
+    return stream.getAudioTracks().filter(function(t){ return t.readyState === "live"; });
+  }
+  function updateMicUI(){
+    var row = $("mic-row"); if(!row) return;
+    var on = liveAudioTracks().length > 0;
+    $("mic-dot").className = "mic-dot" + (on ? " on" : "");
+    $("mic-label").textContent = on
+      ? "Microphone on — speak and watch the bar move"
+      : "Microphone OFF — videos will have NO sound";
+    $("btn-mic-on").hidden = on;
+    row.classList.toggle("mic-off", !on);
+  }
+  function showMicWarn(title, text){
+    $("mic-warn-title").textContent = title;
+    $("mic-warn-text").textContent = text;
+    $("mic-warn").hidden = false;
+  }
+  function hideMicWarn(){ $("mic-warn").hidden = true; }
+  function startMicMonitor(){
+    stopMicMonitor();
+    updateMicUI();
+    if(!liveAudioTracks().length || !stream) return;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!audioCtx) audioCtx = new AC();
+      if(audioCtx.state === "suspended"){ var rp = audioCtx.resume(); if(rp && rp.catch) rp.catch(function(){}); }
+      micSource = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      micSource.connect(analyser); // analyser only — never to destination, so no feedback
+      micMonitored = true;
+      var data = new Uint8Array(analyser.fftSize);
+      micTimer = setInterval(function(){
+        if(!analyser) return;
+        analyser.getByteTimeDomainData(data);
+        var sum = 0;
+        for(var i=0;i<data.length;i++){ var v = (data[i]-128)/128; sum += v*v; }
+        var rms = Math.sqrt(sum/data.length);
+        if(recording && rms > micPeak) micPeak = rms;
+        var bar = $("mic-bar-fill");
+        if(bar) bar.style.width = Math.min(100, Math.round(rms*280)) + "%";
+      }, 120);
+    }catch(e){ analyser = null; }
+  }
+  function stopMicMonitor(){
+    if(micTimer){ clearInterval(micTimer); micTimer = null; }
+    if(micSource){ try{ micSource.disconnect(); }catch(e){} micSource = null; }
+    analyser = null;
+    var bar = $("mic-bar-fill"); if(bar) bar.style.width = "0%";
+  }
+  /* Fetch the microphone on its own and merge its track into the current
+     camera stream. Returns true only when a live audio track is attached. */
+  function ensureMicrophone(){
+    var live = liveAudioTracks();
+    if(live.length){
+      live.forEach(function(t){ t.enabled = true; });
+      startMicMonitor();
+      return Promise.resolve(true);
+    }
+    if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function"){
+      return Promise.resolve(false);
+    }
+    return gum({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }).then(function(ms){
+      var track = ms.getAudioTracks()[0];
+      if(!track) return false;
+      track.enabled = true;
+      var videoTracks = stream ? stream.getVideoTracks().filter(function(t){ return t.readyState === "live"; }) : [];
+      stream = new MediaStream(videoTracks.concat([track]));
+      streamHasAudio = true;
+      cameraOn = videoTracks.length > 0;
+      if(cameraOn){
+        var cam = $("cam");
+        cam.srcObject = stream;
+        var pp = cam.play(); if(pp && pp.catch) pp.catch(function(){});
+        $("btn-camera").setAttribute("aria-pressed","true");
+      }
+      hideMicWarn();
+      startMicMonitor();
+      toast("Microphone is on — check the bar moves when you speak");
+      return true;
+    }).catch(function(err){
+      updateMicUI();
+      var n = err && err.name ? err.name : "";
+      if(n === "NotAllowedError" || n === "SecurityError"){
+        showMicWarn("Microphone is blocked — that's why the videos had no voice",
+          isIOS()
+            ? "The camera can be allowed while the microphone is refused, and that gives you a silent video. If you're viewing this inside the Muse app, open this page in Safari instead. In Safari: tap the “AA” button in the address bar → Website Settings → Microphone → Allow, then reload this page. Or open Settings → Safari → Microphone and choose Ask or Allow. Then tap “Turn microphone on”."
+            : "The camera can be allowed while the microphone is refused, and that gives you a silent video. Allow microphone access for this site in your browser's settings, then tap “Turn microphone on”.");
+      }else{
+        showMicWarn("Microphone didn't start",
+          "The microphone couldn't be opened" + (n ? " (" + n + ")" : "") + ". Close any other app using the mic, then tap “Turn microphone on”." +
+          (isIOS() ? " If you're viewing this inside the Muse app, open this page in Safari instead — the microphone works there." : ""));
+      }
+      return false;
+    });
+  }
+
+  function isIOS(){
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function inIframe(){
+    try{ return window.self !== window.top; }catch(e){ return true; }
+  }
+  function showCamMessage(title, text, showRetry){
+    $("cam-off-title").textContent = title;
+    $("cam-off-text").textContent = text;
+    $("btn-cam-retry").hidden = !showRetry;
+    setCamOffVisible(true);
+  }
+  /* getUserMedia with a watchdog. Safari can leave a request pending
+     forever — no Allow prompt, no error — and an unsettled promise used
+     to wedge startCamera() permanently: cameraPromise never cleared, so
+     every later tap on Turn camera on / Camera / Record returned the
+     same dead promise, sent no new request, and changed nothing on
+     screen. The button looked completely unresponsive. Now an
+     unanswered request fails as a TimeoutError after a few seconds, the
+     pending state clears, and the user gets a message with a retry that
+     actually sends a fresh request. */
+  var GUM_TIMEOUT_MS = 9000;
+  function gum(constraints){
+    return new Promise(function(resolve, reject){
+      var settled = false;
+      var timer = setTimeout(function(){
+        if(settled) return;
+        settled = true;
+        var e = new Error("The browser never answered the camera/microphone request");
+        e.name = "TimeoutError";
+        reject(e);
+      }, GUM_TIMEOUT_MS);
+      var p;
+      try{ p = navigator.mediaDevices.getUserMedia(constraints); }
+      catch(e){ settled = true; clearTimeout(timer); reject(e); return; }
+      Promise.resolve(p).then(function(st){
+        if(settled){ // answered too late — release the device again
+          try{ st.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+          return;
+        }
+        settled = true; clearTimeout(timer); resolve(st);
+      }, function(err){
+        if(settled) return;
+        settled = true; clearTimeout(timer); reject(err);
+      });
+    });
+  }
+  var cameraAttemptSeq = 0, cameraPromiseAt = 0;
+  function startCamera(){
+    if(cameraOn && stream) return Promise.resolve(true);
+    if(cameraPromise && Date.now() - cameraPromiseAt < 3000) return cameraPromise;
+    // A request still pending seconds later is one Safari never answered:
+    // no Allow prompt can be on screen (the user is able to tap, so
+    // nothing is waiting for them), yet returning that same dead promise
+    // makes every tap a no-op. Abandon it and send a fresh request; the
+    // attempt token makes the abandoned attempt stand down quietly if
+    // it ever does come back.
+    cameraPromiseAt = Date.now();
+    var p = doStartCamera().then(
+      function(ok){ if(cameraPromise === p) cameraPromise = null; return ok; },
+      function(){ if(cameraPromise === p) cameraPromise = null; return false; }
+    );
+    cameraPromise = p;
+    return p;
+  }
+  function doStartCamera(){
+    var mySeq = ++cameraAttemptSeq;
+    if(!window.isSecureContext || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function"){
+      showCamMessage(
+        "Camera can't open here",
+        inIframe()
+          ? "This page is running inside another page's frame, and that frame hasn't given it camera access — so the request never reaches Safari and no Allow prompt can appear, however often you tap. Open this page on its own in Safari (not inside an app preview), then tap Turn camera on. Until then, the script still scrolls here — you can read it and film with another phone."
+          : (isIOS()
+            ? "You're viewing this inside an app's built-in browser, which blocks camera access. Open this same page in Safari on your iPhone instead, tap Start prompting, and tap Allow when Safari asks for the camera. Until then, the script still scrolls here — you can read it and film with another phone."
+            : "This browser doesn't give web pages camera access here. Open this page in Safari or Chrome over a secure (https) connection and allow camera access to record in the app — or read the script here and film on another camera."),
+        false);
+      return Promise.resolve(false);
+    }
+    showCamMessage("Starting the camera…", "If the browser asks, tap Allow — that's what turns your front camera on here.", false);
+    var audioWanted = { echoCancellation:true, noiseSuppression:true, autoGainControl:true };
+    var attempts = [
+      { video:{ facingMode:"user" }, audio:audioWanted },
+      { video:{ facingMode:"user" }, audio:true }
+    ];
+    function videoOnly(lastErr){
+      // Both combined camera+mic requests failed — most often the mic leg
+      // (refused, busy, or not offered by an in-app browser). Get the
+      // picture on its own; withMicrophone() then fetches the mic as a
+      // separate stream and merges it, instead of settling for silence.
+      return gum({ video:{ facingMode:"user" }, audio:false }).catch(function(){
+        return gum({ video:true, audio:false })
+          .catch(function(){ throw lastErr; });
+      });
+    }
+    function tryNext(i, lastErr){
+      if(i >= attempts.length) return videoOnly(lastErr);
+      return gum(attempts[i]).catch(function(err){
+        var n = err && err.name;
+        if(n === "NotReadableError" || n === "AbortError") throw err; // camera busy — looser constraints won't help
+        if(n === "TimeoutError") return videoOnly(err); // browser never answered — don't queue more combined requests behind it
+        return tryNext(i + 1, err);
+      });
+    }
+    function withMicrophone(st){
+      var live = st.getAudioTracks().filter(function(t){ return t.readyState === "live"; });
+      if(live.length){
+        live.forEach(function(t){ t.enabled = true; });
+        return Promise.resolve(st);
+      }
+      // Stream came back picture-only. Ask for the mic on its own and merge
+      // its track in — a separate request succeeds in browsers that refuse
+      // or drop the mic leg of a combined request.
+      return gum({ audio:audioWanted }).then(function(ms){
+        var track = ms.getAudioTracks()[0];
+        if(!track) return st;
+        track.enabled = true;
+        return new MediaStream(st.getVideoTracks().concat([track]));
+      }).catch(function(){ return st; });
+    }
+    return tryNext(0, null).then(withMicrophone).then(function(st){
+      if(mySeq !== cameraAttemptSeq){
+        // A newer tap already replaced this attempt — release the device
+        // and stand down without touching the screen.
+        try{ st.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        var se = new Error("A newer camera request replaced this one");
+        se.name = "SupersededError";
+        throw se;
+      }
+      stream = st; cameraOn = true;
+      streamHasAudio = st.getAudioTracks().length > 0;
+      st.getVideoTracks().forEach(function(t){
+        t.addEventListener("ended", function(){
+          if(stream !== st) return;
+          stream = null; cameraOn = false; streamHasAudio = false;
+          stopMicMonitor(); updateMicUI();
+          $("btn-camera").setAttribute("aria-pressed","false");
+          showCamMessage("Camera stopped", "The camera feed ended — another app may have taken it over. Tap Turn camera on to start it again.", true);
+        });
+      });
+      var cam = $("cam");
+      cam.srcObject = st;
+      // iOS starts rendering only once metadata arrives and play() is called.
+      return new Promise(function(resolve){
+        var done = false;
+        function finish(){ if(!done){ done = true; resolve(); } }
+        cam.addEventListener("loadedmetadata", function(){
+          var p = cam.play(); if(p && p.catch) p.catch(function(){});
+          finish();
+        }, { once:true });
+        var p2 = cam.play(); if(p2 && p2.catch) p2.catch(function(){});
+        setTimeout(finish, 1500);
+      }).then(function(){
+        setCamOffVisible(false);
+        $("btn-camera").setAttribute("aria-pressed","true");
+        startMicMonitor();
+        if(streamHasAudio && liveAudioTracks().length){
+          hideMicWarn();
+        }else{
+          showMicWarn("Camera is on, but the microphone is off",
+            "Without the microphone your video records with no voice — this is what happened to the silent takes. Tap “Turn microphone on” below and allow microphone access, then check the mic bar in the controls moves when you speak before you press Record.");
+        }
+        return true;
+      });
+    }).catch(function(err){
+      if(mySeq !== cameraAttemptSeq) return false; // a newer tap owns the screen — a stale attempt's late error must not clobber its state or message
+      if(err && err.name === "SupersededError") return false;
+      stream = null; cameraOn = false;
+      $("btn-camera").setAttribute("aria-pressed","false");
+      var n = err && err.name ? err.name : "";
+      if(n === "NotAllowedError" || n === "SecurityError"){
+        showCamMessage(
+          "Camera access is blocked",
+          inIframe()
+            ? "This page is running inside another page's frame, and that frame hasn't granted it camera access — the request is refused before Safari can even ask you, so tapping again can't change it. Open this page on its own in Safari (not inside an app preview), then tap Turn camera on and choose Allow."
+            : (isIOS()
+              ? "The browser said no to the camera. If you're viewing this inside the Muse app, open this page in Safari instead — the camera works there. If you're already in Safari and tapped “Don't Allow” before: open Settings → Safari → Camera, choose Ask or Allow, then come back here and tap Turn camera on."
+              : "The browser said no to the camera. Allow camera access for this site in the browser's settings, then tap Turn camera on. Until then, the script still scrolls here and you can film on another camera."),
+          true);
+      }else if(n === "NotReadableError" || n === "AbortError"){
+        showCamMessage("Camera is busy", "Another app is using the camera right now. Close it, then tap Turn camera on to try again.", true);
+      }else if(n === "NotFoundError" || n === "OverconstrainedError"){
+        showCamMessage("No camera available here",
+          isIOS()
+            ? "This browser didn't offer a camera. If you're viewing this inside an app's built-in browser, open this page in Safari instead — the camera works there."
+            : "No usable camera was found for this page. Check the device camera, or read the script here and film on another camera.",
+          true);
+      }else if(n === "TimeoutError"){
+        showCamMessage(
+          "Safari didn't answer the camera request",
+          "The request was sent, but Safari never showed its Allow prompt and never replied — so it looked like the button did nothing. Tap Turn camera on to send the request again. If it keeps happening: reload this page, then tap the button once more, and check Settings → Safari → Camera is set to Ask or Allow. If you're viewing this inside the Muse app, open this page in Safari instead.",
+          true);
+      }else{
+        showCamMessage("Camera didn't start",
+          "Something stopped the camera from opening" + (n ? " (" + n + ")" : "") + ". " +
+          (isIOS() ? "If you're viewing this inside the Muse app, open this page in Safari and try there." : "Try again, or read the script here and film on another camera."),
+          true);
+      }
+      return false;
+    });
+  }
+  function stopCamera(){
+    stopMicMonitor();
+    if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    cameraOn = false;
+    streamHasAudio = false;
+    $("cam").srcObject = null;
+    $("btn-camera").setAttribute("aria-pressed","false");
+    updateMicUI();
+  }
+  /* Tap entry points for camera and mic. Feedback is shown in the same
+     instant as the tap, and any unexpected error inside the handler is
+     turned into a visible message — a tap must never fail silently. */
+  function userStartCamera(){
+    try{
+      showCamMessage("Starting the camera…", "If Safari asks, tap Allow — that's what turns your front camera on here.", false);
+      startCamera();
+    }catch(e){
+      showCamMessage("Camera didn't start", "Something went wrong starting the camera. Reload this page and try again — and if you're viewing this inside an app's built-in browser, open this page in Safari instead.", true);
+    }
+  }
+  function userStartMic(){
+    try{ ensureMicrophone(); }
+    catch(e){
+      showMicWarn("Microphone didn't start", "Something went wrong starting the microphone. Reload this page and try again — and if you're viewing this inside an app's built-in browser, open this page in Safari instead.");
+    }
+  }
+  $("btn-camera").addEventListener("click", function(){
+    if(cameraOn){ stopCamera(); showCamMessage("Prompter-only mode", "The camera is off. Read the scrolling script here and film on your phone's camera app, or turn the camera on to record in this app.", true); }
+    else userStartCamera();
+  });
+  $("btn-cam-retry").addEventListener("click", function(){ userStartCamera(); });
+  $("btn-mic-on").addEventListener("click", function(){ userStartMic(); });
+  $("btn-mic-retry").addEventListener("click", function(){ userStartMic(); });
+  $("btn-mic-dismiss").addEventListener("click", function(){ hideMicWarn(); });
+  $("btn-mirror").addEventListener("click", function(){
+    settings.mirror = !settings.mirror; saveSettings(); applyPromptSettings();
+  });
+
+  /* Scroll engine */
+  function scrollStep(ts){
+    if(!playing) return;
+    if(lastTs == null) lastTs = ts;
+    var dt = Math.min(ts - lastTs, 80); lastTs = ts;
+    var pxPerSec = settings.speed * 22; // speed 1..10 -> 22..220 px/s
+    scrollWin.scrollTop += pxPerSec * dt / 1000;
+    if(scrollWin.scrollTop >= scrollWin.scrollHeight - scrollWin.clientHeight - 2){
+      stopScroll();
+      toast("End of script");
+      return;
+    }
+    rafId = requestAnimationFrame(scrollStep);
+  }
+  function startScroll(){
+    playing = true; lastTs = null;
+    $("play-label").textContent = "Pause";
+    $("play-icon").innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+    rafId = requestAnimationFrame(scrollStep);
+  }
+  function stopScroll(){
+    playing = false;
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = null; lastTs = null;
+    $("play-label").textContent = "Play";
+    $("play-icon").innerHTML = '<path d="M7 4.5v15l13-7.5z"/>';
+  }
+  function runCountdown(done){
+    var cd = $("countdown"), num = $("countdown-num"), n = 3;
+    cd.classList.add("show"); num.textContent = n;
+    var iv = setInterval(function(){
+      n--;
+      if(n <= 0){ clearInterval(iv); cd.classList.remove("show"); done(); }
+      else num.textContent = n;
+    }, 750);
+  }
+  $("btn-play").addEventListener("click", function(){
+    if(playing){ stopScroll(); return; }
+    if(scrollWin.scrollTop < 8){ runCountdown(startScroll); }
+    else startScroll();
+  });
+  $("btn-restart").addEventListener("click", function(){ stopScroll(); scrollWin.scrollTop = 0; });
+  scrollWin.addEventListener("touchstart", function(){ if(playing) stopScroll(); }, {passive:true});
+  scrollWin.addEventListener("wheel", function(){ if(playing) stopScroll(); }, {passive:true});
+
+  $("speed-range").addEventListener("input", function(){
+    settings.speed = parseFloat(this.value); saveSettings();
+    $("speed-out").textContent = settings.speed;
+    document.getElementById("prompter").style.setProperty("--prompt-size", settings.size + "px");
+  });
+  $("size-range").addEventListener("input", function(){
+    settings.size = parseInt(this.value, 10); saveSettings();
+    $("size-out").textContent = settings.size + "px";
+    $("prompter").style.setProperty("--prompt-size", settings.size + "px");
+  });
+
+  /* Recording */
+  function fmtTime(ms){
+    var s = Math.floor(ms/1000);
+    return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+  }
+  $("btn-record").addEventListener("click", function(){
+    if(recording){ stopRecording(false); return; }
+    if(typeof MediaRecorder === "undefined"){
+      toast("Recording isn't supported in this browser — film on your phone while you read");
+      return;
+    }
+    if(!cameraOn || !stream){
+      // Tapping Record should turn the camera on, not just ask for it.
+      toast("Turning the camera on…");
+      startCamera().then(function(ok){
+        if(ok) ensureMicThenRecord();
+        else toast("Camera didn't start — see the message at the top of the screen");
+      });
+      return;
+    }
+    ensureMicThenRecord();
+  });
+  /* Never start a take that would be silent: if there's no live mic track,
+     try to switch the microphone on first, and only record once it's live. */
+  function ensureMicThenRecord(){
+    if(liveAudioTracks().length){ beginRecording(); return; }
+    toast("Turning the microphone on…");
+    ensureMicrophone().then(function(ok){
+      if(ok && liveAudioTracks().length){ beginRecording(); return; }
+      showMicWarn("Recording didn't start — no microphone",
+        "I stopped before filming so you don't end up with another silent video. Allow microphone access (see the steps above if it's blocked), tap “Turn microphone on”, check the mic bar moves when you speak, then press Record again.");
+      toast("No microphone — recording didn't start, so this take won't be silent");
+    });
+  }
+  function beginRecording(){
+    runCountdown(function(){
+      try{
+        chunks = [];
+        // Record from a stream built explicitly out of the live video and
+        // audio tracks, so the voice track is definitely in the file.
+        var audioTracks = liveAudioTracks();
+        if(!audioTracks.length){
+          toast("No live microphone — recording didn't start, so this take won't be silent");
+          return;
+        }
+        audioTracks.forEach(function(t){ t.enabled = true; });
+        var recStream = new MediaStream(stream.getVideoTracks().concat(audioTracks));
+        // Prefer recorder formats that name an audio codec (AAC/Opus). A
+        // bare container type can be accepted with a video-only profile in
+        // some browsers, which is another way a take ends up silent.
+        var candidates = [
+          'video/mp4;codecs="avc1.640028,mp4a.40.2"',
+          "video/mp4",
+          'video/webm;codecs="vp9,opus"',
+          'video/webm;codecs="vp8,opus"',
+          "video/webm"
+        ];
+        var opts = {};
+        if(MediaRecorder.isTypeSupported){
+          for(var ci=0; ci<candidates.length; ci++){
+            try{ if(MediaRecorder.isTypeSupported(candidates[ci])){ opts.mimeType = candidates[ci]; break; } }catch(e){}
+          }
+        }
+        try{ recorder = new MediaRecorder(recStream, opts); }
+        catch(e){ recorder = new MediaRecorder(recStream); }
+        recorder.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+        recorder.onstop = showReview;
+        micPeak = 0;
+        if(audioCtx && audioCtx.state === "suspended"){ var rp2 = audioCtx.resume(); if(rp2 && rp2.catch) rp2.catch(function(){}); }
+        if(!analyser) startMicMonitor();
+        recorder.start(250);
+        recording = true; recStart = Date.now();
+        $("rec-dot").classList.add("live");
+        $("rec-label").textContent = "Recording";
+        $("record-label").textContent = "Stop";
+        $("btn-record").classList.add("recording");
+        if(!playing) startScroll();
+        recTimerId = setInterval(function(){ $("rec-time").textContent = fmtTime(Date.now() - recStart); }, 500);
+      }catch(e){
+        toast("Couldn't start recording in this browser — film on your phone while you read");
+      }
+    });
+  }
+  function stopRecording(silent){
+    if(recorder && recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){} }
+    recording = false;
+    clearInterval(recTimerId);
+    $("rec-dot").classList.remove("live");
+    $("rec-label").textContent = "Not recording";
+    $("record-label").textContent = "Record";
+    $("btn-record").classList.remove("recording");
+    if(silent) $("rec-time").textContent = "0:00";
+  }
+  function showReview(){
+    if(!chunks.length) return;
+    var type = (recorder && recorder.mimeType) || "video/webm";
+    var blob = new Blob(chunks, { type: type });
+    if(lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+    lastBlobUrl = URL.createObjectURL(blob);
+    var ext = type.indexOf("mp4") !== -1 ? "mp4" : "webm";
+    var s = findScript(currentScriptId);
+    var name = (s ? s.title : "teleprompter-take").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48) || "teleprompter-take";
+    var dl = $("btn-download");
+    dl.href = lastBlobUrl;
+    dl.setAttribute("download", name + "." + ext);
+    // If the mic monitor heard nothing at all during the take, say so now
+    // rather than letting another silent video get posted.
+    var note = $("rev-audio-note");
+    if(micMonitored && micPeak < 0.015){
+      note.textContent = "⚠ No sound was picked up during that take — play it back to check before posting. If it's silent, the microphone was likely covered, too far away, or blocked for this page: check the mic bar in the prompter controls moves when you speak, then record again.";
+      note.hidden = false;
+    }else{
+      note.hidden = true;
+    }
+    $("review-video").src = lastBlobUrl;
+    $("review-modal").classList.add("open");
+  }
+  $("btn-rev-close").addEventListener("click", function(){
+    $("review-modal").classList.remove("open");
+    var v = $("review-video"); v.pause();
+  });
+  $("review-modal").addEventListener("click", function(e){ if(e.target === this){ this.classList.remove("open"); $("review-video").pause(); } });
+
+  document.addEventListener("keydown", function(e){
+    if(!$("prompter").classList.contains("open")) return;
+    if(e.code === "Space" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+      e.preventDefault();
+      if(playing) stopScroll(); else startScroll();
+    }
+    if(e.key === "Escape") closePrompter();
+  });
+
+  /* ---------------- Init ---------------- */
+  renderLibrary();
+  showView("library");
+})();
+</script>
+</body>
+</html>
