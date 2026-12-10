@@ -907,7 +907,13 @@
     }
     showCamMessage("Starting the camera…", "If the browser asks, tap Allow — that's what turns your front camera on here.", false);
     var audioWanted = { echoCancellation:true, noiseSuppression:true, autoGainControl:true };
+    // Ask for HD first (1920x1080 ideal) so recordings come out sharp like
+    // the iPhone Camera app — without it, iOS Safari hands back 640x480 and
+    // takes look soft. If the HD request fails (e.g. OverconstrainedError),
+    // tryNext falls back to the looser facingMode-only request, then to the
+    // video-only chain below, exactly as before.
     var attempts = [
+      { video:{ facingMode:"user", width:{ ideal:1920 }, height:{ ideal:1080 } }, audio:audioWanted },
       { video:{ facingMode:"user" }, audio:audioWanted },
       { video:{ facingMode:"user" }, audio:true }
     ];
@@ -1140,7 +1146,17 @@
   function buildMirroredStream(audioTracks){
     var cam = $("cam");
     if(!mirrorCanvasSupported()) return null;
-    var vw = cam.videoWidth || 1280, vh = cam.videoHeight || 720;
+    // Size the canvas from the live video track's real dimensions (its
+    // settings, falling back to the video element's), so a mirrored
+    // recording keeps the camera's full HD size instead of a small canvas.
+    var vw = 0, vh = 0;
+    try{
+      var vTrack = stream && stream.getVideoTracks()[0];
+      var tSettings = vTrack && typeof vTrack.getSettings === "function" ? vTrack.getSettings() : null;
+      if(tSettings){ vw = tSettings.width || 0; vh = tSettings.height || 0; }
+    }catch(e){}
+    if(!vw || !vh){ vw = cam.videoWidth || 0; vh = cam.videoHeight || 0; }
+    if(!vw || !vh){ vw = 1280; vh = 720; }
     mirrorCanvas = document.createElement("canvas");
     mirrorCanvas.width = vw; mirrorCanvas.height = vh;
     mirrorCtx = mirrorCanvas.getContext("2d");
